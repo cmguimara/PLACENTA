@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Desenvolvimento Placentário · ECUS / LMF-UNIFOR</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Arial,sans-serif;background:#060c14;color:#e8e8e8;min-height:100vh;overflow-x:hidden}
+.hdr{background:#1A2A4A;border-bottom:3px solid #E8A020;padding:10px 14px 8px}
+.hdr-t{font-size:14px;font-weight:bold;color:#E8A020;letter-spacing:.4px}
+.hdr-s{font-size:10px;color:#6a85aa;margin-top:2px}
+.badge{display:inline-block;background:#E8A020;color:#1A2A4A;font-size:9px;font-weight:bold;padding:2px 7px;border-radius:10px;margin-left:6px;vertical-align:middle}
+.prog-wrap{height:3px;background:#1e2a3a}
+.prog-bar{height:3px;background:#E8A020;transition:width .4s}
+.dots{display:flex;gap:6px;padding:9px 0 3px;justify-content:center;align-items:center;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#1e2e42;transition:all .3s}
+.dot.active{background:#E8A020;box-shadow:0 0 6px #E8A02055}
+.dot.done{background:#4caf50}
+.dot-l{font-size:9px;color:#445;margin:0 3px}
+.phase{display:none}.phase.active{display:block}
+.sec-hdr{background:#1A2A4A;border-left:4px solid #E8A020;padding:9px 14px;font-size:12px;font-weight:bold;color:#E8A020}
+.sec-body{padding:8px 14px;font-size:11px;color:#8aabb8;line-height:1.6}
+
+.slot-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:8px 10px}
+.slot-row{display:flex;align-items:center;gap:6px;cursor:pointer}
+.slot-num{min-width:22px;height:22px;border-radius:50%;background:#1A2A4A;border:1.5px solid #E8A020;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;color:#E8A020;flex-shrink:0}
+.slot-box{flex:1;height:42px;border-radius:6px;border:2px dashed #1e3550;background:#050c18;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:bold;text-align:center;color:#2d4a66;padding:3px 5px;line-height:1.2;transition:all .2s}
+.slot-box.filled{border-style:solid;border-color:#2d5a9a;background:#0d1e38;color:#7ab0e8}
+.slot-box.waiting{border-color:#E8A020;background:#1a1600}
+.slot-box.correct{border-color:#4caf50!important;background:#071808!important;color:#70e088!important}
+.slot-box.wrong{border-color:#e53935!important;background:#150505!important;color:#ff7070!important}
+.t-d{border-color:#2a5ab0!important}.t-i{border-color:#a06010!important}
+.t-v{border-color:#7020b0!important}.t-c{border-color:#b02020!important}.t-m{border-color:#207030!important}
+
+.bank-lbl{font-size:10px;color:#445;text-align:center;padding:5px 0 2px}
+.bank{display:flex;flex-wrap:wrap;gap:5px;padding:6px 10px 8px;justify-content:center}
+.card{background:#0d1824;border:1.5px solid #1e3a6a;border-radius:6px;padding:5px 9px;font-size:9.5px;cursor:pointer;color:#7a9ab8;transition:all .2s;user-select:none;line-height:1.3;text-align:center}
+.card.selected{background:#E8A020;color:#1A2A4A;border-color:#E8A020;font-weight:bold}
+.card.used{opacity:.22;pointer-events:none}
+.hint{text-align:center;font-size:10px;padding:4px 12px;min-height:20px;color:#E8A020}
+
+.btn{display:block;margin:9px auto;padding:11px 24px;border:none;border-radius:8px;font-size:13px;font-weight:bold;cursor:pointer;transition:all .2s}
+.btn-gold{background:#E8A020;color:#1A2A4A}.btn-gold:active{background:#ffb83a}
+.btn-outline{background:transparent;color:#E8A020;border:2px solid #E8A020;margin-top:5px}
+
+.score-wrap{text-align:center;padding:16px 10px 6px}
+.score-n{font-size:52px;font-weight:bold;color:#E8A020;line-height:1}
+.score-sub{font-size:13px;color:#556;margin-top:3px}
+.score-stars{font-size:20px;margin-top:5px}
+.res-item{display:flex;gap:9px;padding:7px 12px;margin:3px 10px;border-radius:7px;font-size:11px;align-items:flex-start}
+.res-ok{background:#071508;border:1px solid #1a3a1a}
+.res-err{background:#150505;border:1px solid #3a1010}
+.res-ico{font-size:15px;margin-top:1px;flex-shrink:0}
+.res-desc{font-size:10px;color:#556;margin-top:2px;line-height:1.4}
+.rt{font-size:9px;font-weight:bold;padding:1px 5px;border-radius:4px;display:inline-block;margin-top:3px}
+.rt-d{background:#0a1840;color:#6a9ae8}.rt-i{background:#2a1400;color:#e8a040}
+.rt-v{background:#1a0840;color:#c070f0}.rt-c{background:#1a0000;color:#f07070}.rt-m{background:#001a04;color:#70c870}
+
+.q-box{margin:9px 12px;background:#0d1824;border-radius:9px;padding:13px;border:1px solid #1a3050}
+.q-num{font-size:10px;color:#E8A020;font-weight:bold;margin-bottom:5px}
+.q-txt{font-size:12px;color:#b8d0e8;margin-bottom:10px;line-height:1.55}
+.q-opt{display:block;width:100%;text-align:left;background:#080f18;border:1.5px solid #1a2e48;border-radius:6px;padding:8px 11px;margin:5px 0;font-size:11px;color:#7a99b8;cursor:pointer;transition:all .2s;line-height:1.45}
+.q-opt.picked{border-color:#E8A020;color:#E8A020}
+.q-opt.q-right{border-color:#4caf50!important;background:#071808!important;color:#70e088!important}
+.q-opt.q-wrong{border-color:#e53935!important;background:#150505!important;color:#ff7070!important}
+.q-exp{margin-top:10px;font-size:10.5px;color:#70d888;background:#071808;padding:8px 10px;border-radius:6px;border-left:3px solid #4caf50;line-height:1.5}
+
+.fx-grid{display:flex;flex-direction:column;gap:6px;padding:10px 12px}
+.fx-btn{background:#0d1824;border:1.5px solid #1a2e48;border-radius:7px;padding:9px 12px;font-size:11px;cursor:pointer;color:#8aabb8;transition:all .2s;text-align:left}
+.fx-btn.sel-yes{background:#0a1a30;border-color:#4a90e8;color:#80b8f8}
+.fx-btn.fx-right{border-color:#4caf50!important;background:#071808!important;color:#70e088!important}
+.fx-btn.fx-wrong{border-color:#e53935!important;background:#1c0808!important;color:#ff7070!important}
+.fx-result{margin:10px 12px;font-size:11px;line-height:1.8;background:#0d1824;border-radius:8px;padding:12px 14px;border:1px solid #1a3050}
+
+.fact-card{margin:9px 12px;background:#0d1824;border-radius:9px;padding:13px 15px;border:1px solid #1a3050}
+.fact-t{font-size:12px;font-weight:bold;color:#E8A020;margin-bottom:7px}
+.fact-b{font-size:11px;color:#8aabb8;line-height:1.85}
+.footer{text-align:center;padding:14px 12px 22px;font-size:9px;color:#222;border-top:1px solid #1A2A4A;margin-top:10px}
+
+.legend{display:flex;flex-wrap:wrap;gap:5px 10px;padding:6px 12px;font-size:9px;color:#667}
+.leg{display:flex;align-items:center;gap:4px}
+.leg-d{width:8px;height:8px;border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-t">🫄 DESENVOLVIMENTO PLACENTÁRIO NORMAL <span class="badge">LMF-UNIFOR</span></div>
+  <div class="hdr-s">ECUS — Escola Cearense de Ultrassonografia &nbsp;·&nbsp; Dr. Carlos Guimarães CRM-CE 6180</div>
+</div>
+<div class="prog-wrap"><div class="prog-bar" id="prog" style="width:25%"></div></div>
+<div class="dots">
+  <div class="dot active" id="d1"></div><span class="dot-l">Sequência</span>
+  <div class="dot" id="d2"></div><span class="dot-l">Gabarito</span>
+  <div class="dot" id="d3"></div><span class="dot-l">Questões</span>
+  <div class="dot" id="d4"></div><span class="dot-l">Funções</span>
+</div>
+
+<!-- ════ FASE 1 ════ -->
+<div class="phase active" id="p1">
+  <div class="sec-hdr">FASE 1 — Ordene o Desenvolvimento Placentário</div>
+  <div class="sec-body">Selecione uma peça e posicione no slot numerado correto — da fertilização à placenta madura a termo.</div>
+  <div class="legend">
+    <div class="leg"><div class="leg-d" style="background:#2a5ab0"></div> Desenvolvimento embrionário</div>
+    <div class="leg"><div class="leg-d" style="background:#a06010"></div> Implantação</div>
+    <div class="leg"><div class="leg-d" style="background:#7020b0"></div> Vilosidades</div>
+    <div class="leg"><div class="leg-d" style="background:#b02020"></div> Circulação</div>
+    <div class="leg"><div class="leg-d" style="background:#207030"></div> Maturação</div>
+  </div>
+  <div class="slot-grid" id="slot-grid"></div>
+  <div class="bank-lbl">Peças disponíveis — toque para selecionar:</div>
+  <div class="bank" id="bank"></div>
+  <div class="hint" id="hint">Nenhuma peça selecionada</div>
+  <button class="btn btn-gold" onclick="checkP1()">✓&nbsp; Verificar Sequência</button>
+</div>
+
+<!-- ════ FASE 2 ════ -->
+<div class="phase" id="p2">
+  <div class="sec-hdr">RESULTADO — Gabarito do Desenvolvimento Placentário</div>
+  <div class="score-wrap">
+    <div class="score-n" id="sc-n">0</div>
+    <div class="score-sub">de <span id="sc-t">12</span> etapas na sequência correta</div>
+    <div class="score-stars" id="sc-stars"></div>
+  </div>
+  <div id="res-list"></div>
+  <button class="btn btn-gold" onclick="goP3()">→&nbsp; Questões Clínicas (5)</button>
+  <button class="btn btn-outline" onclick="resetP1()">↺&nbsp; Tentar Novamente</button>
+</div>
+
+<!-- ════ FASE 3 ════ -->
+<div class="phase" id="p3">
+  <div class="sec-hdr">QUESTÕES CLÍNICAS — Placentologia</div>
+  <div class="sec-body">Cinco questões sobre embriologia, fisiologia e imagem placentária:</div>
+  <div id="q-cont"></div>
+  <button class="btn btn-gold" id="btn-chkq" style="display:none" onclick="checkQs()">✓&nbsp; Ver Gabarito</button>
+  <button class="btn btn-gold" id="btn-goP4" style="display:none" onclick="goP4()">→&nbsp; Funções da Placenta</button>
+</div>
+
+<!-- ════ FASE 4 ════ -->
+<div class="phase" id="p4">
+  <div class="sec-hdr">🧬 FASE 4 — Quais funções a PLACENTA realiza?</div>
+  <div class="sec-body">Selecione <b>todas</b> as funções que a placenta executa ativamente durante a gestação:</div>
+  <div class="fx-grid" id="fx-grid"></div>
+  <button class="btn btn-gold" onclick="checkFx()">✓&nbsp; Verificar</button>
+  <div class="fx-result" id="fx-result" style="display:none"></div>
+  <button class="btn btn-gold" id="btn-final" style="display:none" onclick="goFinal()">→&nbsp; Resumo Final</button>
+</div>
+
+<!-- ════ FINAL ════ -->
+<div class="phase" id="pfinal">
+  <div class="sec-hdr">🏁 Resumo — Desenvolvimento Placentário</div>
+  <div style="text-align:center;padding:16px 14px 8px">
+    <div style="font-size:32px;margin-bottom:6px">🫄</div>
+    <div style="font-size:13px;color:#E8A020;font-weight:bold;line-height:1.6">"A placenta não é apenas um filtro —<br>é um órgão endócrino, imunológico e de troca."</div>
+    <div style="font-size:10px;color:#335;margin-top:4px">Liga de Medicina Fetal — UNIFOR</div>
+  </div>
+
+  <div class="fact-card">
+    <div class="fact-t">📋 As 12 Etapas em Resumo</div>
+    <div class="fact-b">
+      <b style="color:#6a9ae8;">1–3. Desenvolvimento embrionário:</b> Fertilização → Mórula → Blastocisto<br>
+      <b style="color:#e8a040;">4–5. Implantação:</b> Implantação do blastocisto → Diferenciação do trofoblasto<br>
+      <b style="color:#c070f0;">6–8. Vilosidades:</b> Primárias → Secundárias → Terciárias (com vasos fetais)<br>
+      <b style="color:#f07070;">9. Circulação:</b> Invasão das artérias espiraladas (1ª onda 8-10sem; 2ª onda 16-20sem)<br>
+      <b style="color:#70c870;">10–12. Maturação:</b> Cotilédones → Grannum 0-II → Grannum III (termo)
+    </div>
+  </div>
+
+  <div class="fact-card">
+    <div class="fact-t">⚠️ Invasão das Artérias Espiraladas — O Mecanismo Central</div>
+    <div class="fact-b">
+      Citotrofoblasto extravilo remove a média musculoelástica das artérias espiraladas → vasos de baixa resistência e alta capacidade<br>
+      <b style="color:#ff8a80;">Falha da 2ª onda (16-20sem):</b> artérias permanecem com alta resistência → má perfusão placentária → pré-eclâmpsia, RCF, DPP<br>
+      Visto ao Doppler: notch protodiastólico nas artérias uterinas após 24 semanas = sinal de alerta
+    </div>
+  </div>
+
+  <div class="fact-card">
+    <div class="fact-t">🔊 Avaliação Placentária ao Ultrassom — Parâmetros Atuais</div>
+    <div class="fact-b">
+      <b style="color:#7ab0e8;">Espessura:</b> normal 2-4 cm entre 20-40 semanas (em mm ≈ IG em semanas como referência prática)<br>
+      <b style="color:#7ab0e8;">Ecotextura:</b> homogênea → progressivamente heterogênea com o avançar da gestação; calcificações são achado normal no 3º trimestre<br>
+      <b style="color:#ff8a80;">Maturação precoce (&lt;32 sem):</b> calcificações extensas + heterogeneidade = sinal de alerta para insuficiência placentária; investigar com Doppler + biometria fetal<br>
+      <b style="color:#ff8a80;">Classificação de Grannum:</b> abandonada — baixa reprodutibilidade e valor preditivo limitado
+    </div>
+  </div>
+
+  <div class="fact-card">
+    <div class="fact-t">🔗 Cordão Umbilical — AVA</div>
+    <div class="fact-b">
+      <b style="color:#E8A020;">A</b>rtéria — <b style="color:#E8A020;">V</b>eia — <b style="color:#E8A020;">A</b>rtéria (2 artérias + 1 veia)<br>
+      Veia umbilical: sangue OXIGENADO da placenta ao feto (via ducto venoso → VCI → AD)<br>
+      Artérias umbilicais (2): sangue desoxigenado do feto à placenta<br>
+      <b style="color:#ff8a80;">Artéria umbilical única:</b> anomalia mais frequente do cordão (~1%); associada a malformações e RCF
+    </div>
+  </div>
+
+  <button class="btn btn-gold" onclick="resetAll()" style="margin-top:12px">↺&nbsp; Jogar Novamente</button>
+</div>
+
+<div class="footer">ECUS — Escola Cearense de Ultrassonografia &nbsp;·&nbsp; Liga de Medicina Fetal — UNIFOR &nbsp;|&nbsp; Material didático exclusivo</div>
+
+<script>
+const STEPS=[
+  {id:'s01',num:1,card:'Fertilização → zigoto',type:'d',
+   desc:'Fusão do espermatozoide com o óvulo na ampola tubária → zigoto (2n). ~24h após a ovulação. Início da vida do novo indivíduo.'},
+  {id:'s02',num:2,card:'Clivagem → mórula',type:'d',
+   desc:'Divisões mitóticas do zigoto sem aumento de tamanho → mórula (16-32 blastômeros). Dias 1-3, dentro da tuba de Falópio. Sem crescimento celular, apenas divisão.'},
+  {id:'s03',num:3,card:'Formação do blastocisto',type:'d',
+   desc:'Diferenciação em embrioblasto (massa celular interna → embrião) e trofoblasto (camada externa → placenta). Dias 4-5. Chega à cavidade uterina. Zona pelúcida se dissolve.'},
+  {id:'s04',num:4,card:'Implantação do blastocisto',type:'i',
+   desc:'Blastocisto adere ao epitélio endometrial (preferencialmente parede posterior do corpo uterino). Dias 6-10. Trofoblasto invade a decídua. Início da produção de hCG — teste de gravidez positivo.'},
+  {id:'s05',num:5,card:'Diferenciação do trofoblasto',type:'i',
+   desc:'Citotrofoblasto (camada interna, células individualizadas, mitoticamente ativas) + Sinciciotrofoblasto (camada externa, multinucleada, invasora, produtora de hCG e progesterona). Lacunas surgem no sincício → espaço interviloso.'},
+  {id:'s06',num:6,card:'Invasão das artérias espiraladas',type:'c',
+   desc:'Citotrofoblasto extravilo remove a média muscular das artérias espiraladas maternas → vasos de baixa resistência e alta capacidade. Processo inicia concomitante à implantação. 1ª onda (8-10sem): decídua. 2ª onda (16-20sem): miométrio. Falha da 2ª onda → pré-eclâmpsia, RCF, DPP.'},
+  {id:'s07',num:7,card:'Vilosidades primárias',type:'v',
+   desc:'Colunas de citotrofoblasto recobertas por sinciciotrofoblasto invadem a decídua. Dias 13-14. Surgimento das lacunas preenchidas por sangue materno → esboço do espaço interviloso.'},
+  {id:'s08',num:8,card:'Vilosidades secundárias',type:'v',
+   desc:'Mesênquima extraembrionário penetra no eixo das vilosidades primárias. Semana 3. A árvore vilositária começa a ramificar. Ainda sem vasos fetais.'},
+  {id:'s09',num:9,card:'Vilosidades terciárias (com vasos fetais)',type:'v',
+   desc:'Capilares fetais aparecem dentro do eixo mesenquimal → vilosidades terciárias. Semana 3-4. Estabelecimento da circulação vilositária fetal. Barreira placentária: sinciciotrofoblasto + citotrofoblasto + membrana basal + endotélio fetal.'},
+  {id:'s10',num:10,card:'Formação dos cotilédones',type:'m',
+   desc:'Septa placentários (projeções da placa basal) dividem a face materna em 15-30 cotilédones. Cada cotilédone contém 1-4 troncos vilositários. Visíveis ao US a partir de ~16-20 semanas.'},
+  {id:'s11',num:11,card:'Maturação funcional placentária (3º trimestre)',type:'m',
+   desc:'A placenta atinge sua capacidade máxima de transferência e produção hormonal entre 36-38 semanas. Ao US: espessura normal entre 2-4 cm (em mm ≈ idade gestacional em semanas); calcificações podem surgir como achado normal, sem necessidade de classificação formal.'},
+  {id:'s12',num:12,card:'Senescência placentária e placenta a termo',type:'m',
+   desc:'Após 40 semanas, a placenta inicia involução progressiva: aumento de calcificações e fibrose, redução da reserva funcional e da troca gasosa. Espessura pode reduzir. Sinal de alerta: calcificações extensas + heterogeneidade precoce (< 32 semanas) associadas a RCF, pré-eclâmpsia ou DPP — indicam insuficiência placentária.'},
+];
+
+const TYPE_LABEL={d:'Desenvolvimento embrionário',i:'Implantação',v:'Vilosidades',c:'Circulação',m:'Maturação'};
+const TYPE_CSS={d:'rt-d',i:'rt-i',v:'rt-v',c:'rt-c',m:'rt-m'};
+const TYPE_BRD={d:'t-d',i:'t-i',v:'t-v',c:'t-c',m:'t-m'};
+
+const QUESTIONS=[
+  {q:'O sinciciotrofoblasto é a estrutura-chave da interface materno-fetal. Quais características o diferenciam do citotrofoblasto — e por que essa distinção é funcionalmente crítica?',
+   opts:['O sinciciotrofoblasto é a camada multinucleada externa, sem limites celulares, altamente invasora e produtora de hCG, progesterona e hPL; o citotrofoblasto é a camada interna com células individualizadas e mitoticamente ativas, que se fundem continuamente ao sinciciotrofoblasto para renová-lo',
+         'O citotrofoblasto é a camada multinucleada externa responsável pela invasão da decídua e produção de hCG, enquanto o sinciciotrofoblasto constitui a camada interna proliferativa que sustenta a renovação celular e a síntese de progesterona ao longo de toda a gestação',
+         'O sinciciotrofoblasto e o citotrofoblasto são funcionalmente equivalentes nas primeiras 6 semanas, diferenciando-se apenas após esse período, quando o sinciciotrofoblasto assume a produção hormonal e o citotrofoblasto torna-se exclusivamente responsável pela barreira mecânica e imunológica',
+         'Ambas as camadas produzem hCG em proporções iguais até 10 semanas; após esse período, o citotrofoblasto torna-se o principal produtor de progesterona, enquanto o sinciciotrofoblasto passa a exercer função de barreira física sem atividade secretora significativa'],
+   ans:0,
+   exp:'O sinciciotrofoblasto é a camada multinucleada SEM divisões celulares — cresce por fusão de células do citotrofoblasto. É a principal interface com o sangue materno no espaço interviloso: produz hCG (diagnóstico de gravidez), progesterona (assume o corpo lúteo após 8-10 semanas) e hPL. O citotrofoblasto é a célula-mãe proliferativa que alimenta o sincício e gera as células trofoblásticas invasoras das artérias espiraladas.'},
+  {q:'A invasão das artérias espiraladas pelo citotrofoblasto extravilo ocorre em duas ondas. O que acontece com essas artérias — e quais são as consequências clínicas quando o processo falha?',
+   opts:['O sinciciotrofoblasto dissolve enzimaticamente as artérias espiraladas e substitui seu endotélio por células trofoblásticas de origem fetal, criando vasos quiméricos maternos-fetais de baixa resistência; quando esse processo falha, o shunt uteroplacentário fica deficiente e a placenta torna-se progressivamente isquêmica',
+         'As artérias espiraladas sofrem vasodilatação mediada por prostaglandinas deciduais, sem participação ativa do trofoblasto; a falha nessa vasodilatação fisiológica resulta em espasmo arterial intermitente que compromete o fluxo uteroplacentário nas gestações complicadas por pré-eclâmpsia e restrição de crescimento fetal',
+         'O citotrofoblasto extravilo remove a camada musculoelástica das artérias espiraladas, transformando-as de vasos de alta resistência em canais de baixa resistência e alta capacidade; quando a 2ª onda falha (16-20 semanas), a persistência da musculatura arterial gera hipoperfusão crônica → pré-eclâmpsia, RCF e DPP',
+         'A invasão trofoblástica ocorre exclusivamente na 1ª onda (8-10 semanas) e remodela apenas os vasos da camada decidual; a 2ª onda, mediada pelo sinciciotrofoblasto e não pelo citotrofoblasto, atinge o miométrio e sua falha causa hipertensão gestacional sem proteinúria, sem relação com restrição de crescimento fetal'],
+   ans:2,
+   exp:'A 1ª onda de invasão trofoblástica (8-10 semanas) atinge a porção decidual das artérias espiraladas. A 2ª onda (16-20 semanas) penetra no miométrio. O citotrofoblasto extravilo remove a camada muscular e elástica → artérias tornam-se canais de baixa resistência e alta capacidade, garantindo fluxo uteroplacentário abundante. A falha da 2ª onda é o mecanismo central da pré-eclâmpsia, RCF e DPP. Ao Doppler: notch protodiastólico nas artérias uterinas após 24 semanas é marcador de invasão inadequada.'},
+  {q:'Quais são os componentes da barreira placentária (membrana trofoblástica) nas vilosidades terciárias maduras a termo — e por que IgG passa e IgM não passa pela placenta?',
+   opts:['O endotélio dos capilares fetais + membrana basal fetal + citotrofoblasto + sinciciotrofoblasto constituem a barreira nas vilosidades terciárias maduras; tanto a IgG quanto a IgM atravessam por difusão simples, porém a IgM tem passagem mais lenta por ser pentamérica (900 kDa), resultando em títulos fetais menores que os maternos ao nascimento',
+         'O amniótico + sinciciotrofoblasto + endotélio fetal constituem a barreira placentária madura; a IgG passa por difusão passiva favorecida pelo gradiente de concentração materno-fetal, enquanto a IgM é ativamente bloqueada por uma glicoproteína específica do trofoblasto que funciona como receptor-filtro para imunoglobulinas de alto peso molecular',
+         'O sinciciotrofoblasto persiste como única barreira no termo, com o citotrofoblasto completamente ausente; a IgG e a IgM atravessam igualmente pelo sincício, mas a IgM é retida pelo endotélio fetal que funciona como segundo filtro seletivo, resultando em ausência completa de IgM circulante no sangue fetal em condições normais',
+         'O endotélio dos capilares fetais + membrana basal fetal + sinciciotrofoblasto (membranas vasculossinciciais, com desaparecimento progressivo do citotrofoblasto) constituem a barreira a termo, com ~2-4 μm; a IgG (150 kDa) atravessa por transporte ativo via receptor FcRn, enquanto a IgM pentamérica (900 kDa) é grande demais para o mesmo mecanismo'],
+   ans:3,
+   exp:'Nas vilosidades terciárias maduras, o citotrofoblasto desaparece progressivamente formando as membranas vasculossinciciais — endotélio fetal + membrana basal + sinciciotrofoblasto. A barreira atinge ~2-4 μm no termo, maximizando trocas. A IgG materna atravessa por transporte ativo mediado pelo receptor FcRn (receptor neonatal de Fc) — mecanismo específico e saturável. A IgM, pentamérica (900 kDa), é grande demais para o mesmo receptor e não atravessa, deixando o feto sem imunidade ativa contra agentes que requerem IgM.'},
+  {q:'Em gestante de 29 semanas, o US mostra placenta com calcificações extensas na placa basal, parênquima heterogêneo e cotilédones com aspecto compartimentalizado. A classificação de Grannum foi abandonada — mas como interpretar esse achado e qual é a conduta atual?',
+   opts:['Calcificações placentárias antes de 32 semanas representam depósitos de cálcio fisiológicos resultantes da mineralização progressiva esperada a partir do 2º trimestre, especialmente em gestantes com aporte adequado de cálcio dietético; apenas calcificações confluentes e coalescentes após 40 semanas têm relevância clínica real',
+         'O achado deve ser valorizado apenas se associado a inserção velamentosa do cordão ou placenta prévia, condições que amplificam o risco de insuficiência placentária; isoladamente, heterogeneidade e calcificações aos 29 semanas não indicam investigação adicional nessa idade gestacional sem outros fatores de risco',
+         'Heterogeneidade e calcificações placentárias precoces indicam etiologia infecciosa (TORCH) como causa mais provável; devem-se solicitar sorologias maternas antes de qualquer avaliação hemodinâmica fetal, pois o Doppler uteroplacentário só está indicado após exclusão de etiologia infecciosa como causa primária',
+         'Calcificações extensas e ecotextura heterogênea antes de 32 semanas caracterizam maturação placentária precoce — sinal de alerta para insuficiência placentária associada à invasão trofoblástica inadequada; a conduta inclui Doppler das artérias uterinas e umbilical, artéria cerebral média e biometria fetal seriada'],
+   ans:3,
+   exp:'A classificação de Grannum foi abandonada por baixa reprodutibilidade e valor preditivo limitado. Porém, calcificações extensas e ecotextura heterogênea antes de 32 semanas continuam sendo um sinal de alerta para maturação placentária precoce — associada a insuficiência placentária, restrição de crescimento fetal (RCF), pré-eclâmpsia e descolamento prematuro de placenta. Conduta: Doppler de artérias uterinas (notch? IP elevado?) + artéria umbilical + artéria cerebral média (redistribuição?) + biometria fetal seriada.'},
+  {q:'Qual é a composição normal do cordão umbilical — e qual é o vaso de escolha para a cordocentese e por quê?',
+   opts:['O cordão normal contém 2 veias umbilicais que conduzem sangue oxigenado em sentidos complementares para aumentar o aporte de O₂ ao feto, e 1 artéria umbilical que retorna sangue desoxigenado; a cordocentese é realizada preferencialmente na artéria, por apresentar menor risco de trombose intravascular pós-procedimento quando comparada às veias',
+         'O cordão normal contém 1 artéria e 1 veia umbilical envoltas em gelatina de Wharton, sendo esta a composição mais frequente até 20 semanas; a artéria umbilical única torna-se patológica apenas a partir do 2º trimestre e a cordocentese utiliza preferencialmente a artéria, identificada ao Doppler pelo padrão pulsátil de alta resistência que facilita a localização',
+         'O cordão normal contém 1 veia umbilical (conduz sangue oxigenado da placenta ao feto via ducto venoso → VCI → AD) e 2 artérias umbilicais (retornam sangue desoxigenado do feto à placenta) — mnemônica AVA; na cordocentese, a veia é preferida por maior calibre, fluxo mais lento e menor risco de vasoespasmo, especialmente na inserção placentária',
+         'O cordão normal contém 2 artérias, 2 veias e o remanescente do ducto alantoide, totalizando 5 estruturas vasculares; a artéria umbilical única é a composição patológica mais frequente, associada a aneuploidias; na cordocentese, o ducto alantoide, quando patente, é a estrutura de escolha por ser a mais calibrosa e de mais fácil acesso ecográfico'],
+   ans:2,
+   exp:'Cordão umbilical normal: 1 veia (sangue OXIGENADO, da placenta ao feto via ducto venoso → VCI → AD) + 2 artérias (sangue desoxigenado, do feto à placenta). Mnemônica AVA: Artéria-Veia-Artéria. A artéria umbilical única (~1% dos nascimentos) é a anomalia mais frequente — rastrear malformações e RCF. Na cordocentese: puncionar a VEIA umbilical (maior calibre, fluxo mais lento, parede mais fina, menor vasoespasmo), preferencialmente na inserção placentária onde o cordão é mais fixo.'},
+];
+
+const FUNCOES=[
+  {id:'f1',label:'Troca gasosa: O₂ materno → feto; CO₂ fetal → mãe',correct:true},
+  {id:'f2',label:'Produção de hCG pelo sinciciotrofoblasto (base do diagnóstico laboratorial de gravidez)',correct:true},
+  {id:'f3',label:'Produção de progesterona a partir de 8-10 semanas (assume a função do corpo lúteo)',correct:true},
+  {id:'f4',label:'Transferência ativa de IgG materno ao feto via receptor FcRn (imunidade passiva)',correct:true},
+  {id:'f5',label:'Transporte ativo de aminoácidos, glicose e ácidos graxos ao feto',correct:true},
+  {id:'f6',label:'Produção de hPL (somatomamotropina coriônica) — regula metabolismo materno e crescimento fetal',correct:true},
+  {id:'f7',label:'Produção de líquido amniótico',correct:false},
+  {id:'f8',label:'Hematopoiese fetal (produção de células sanguíneas do feto)',correct:false},
+  {id:'f9',label:'Síntese de surfactante pulmonar fetal',correct:false},
+  {id:'f10',label:'Produção de insulina fetal',correct:false},
+];
+
+let slotMap={},selCard=null,qAns=[],qPicked=0,fxSel=new Set();
+
+function init(){STEPS.forEach(s=>slotMap[s.id]=null);renderSlots();renderBank();}
+
+function renderSlots(){
+  const g=document.getElementById('slot-grid');g.innerHTML='';
+  const c1=STEPS.slice(0,6),c2=STEPS.slice(6,12);
+  for(let i=0;i<6;i++){
+    [c1[i],c2[i]].forEach(s=>{
+      if(!s){g.appendChild(document.createElement('div'));return;}
+      const row=document.createElement('div');row.className='slot-row';
+      const num=document.createElement('div');num.className='slot-num';num.textContent=s.num;
+      const box=document.createElement('div');
+      box.className='slot-box '+(s.type?TYPE_BRD[s.type]:'');
+      box.id='sl-'+s.id;
+      const v=slotMap[s.id];
+      box.textContent=v?STEPS.find(x=>x.id===v)?.card||'?':'?';
+      if(v)box.classList.add('filled');
+      box.addEventListener('click',()=>onSlot(s.id));
+      box.addEventListener('touchend',e=>{e.preventDefault();onSlot(s.id);});
+      row.appendChild(num);row.appendChild(box);g.appendChild(row);
+    });
+  }
+}
+
+function renderBank(){
+  const b=document.getElementById('bank');b.innerHTML='';
+  [...STEPS].sort(()=>Math.random()-.5).forEach(s=>{
+    const d=document.createElement('div');d.className='card';d.id='card-'+s.id;d.textContent=s.card;
+    if(Object.values(slotMap).includes(s.id))d.classList.add('used');
+    d.addEventListener('click',()=>onCard(s.id));
+    d.addEventListener('touchend',e=>{e.preventDefault();onCard(s.id);});
+    b.appendChild(d);
+  });
+}
+
+function onCard(id){
+  const sid=Object.keys(slotMap).find(k=>slotMap[k]===id);
+  if(sid){slotMap[sid]=null;selCard=id;renderSlots();updateUI();return;}
+  selCard=selCard===id?null:id;updateUI();
+}
+function onSlot(id){
+  if(!selCard){
+    if(slotMap[id]){selCard=slotMap[id];slotMap[id]=null;renderSlots();updateUI();}
+    return;
+  }
+  if(slotMap[id]){const old=slotMap[id];slotMap[id]=selCard;selCard=old;}
+  else{slotMap[id]=selCard;selCard=null;}
+  renderSlots();updateUI();
+}
+function updateUI(){
+  STEPS.forEach(s=>{
+    const box=document.getElementById('sl-'+s.id);if(!box)return;
+    const v=slotMap[s.id];
+    box.textContent=v?STEPS.find(x=>x.id===v)?.card||'?':'?';
+    box.classList.toggle('filled',!!v);
+    box.classList.toggle('waiting',!!selCard&&!v);
+  });
+  STEPS.forEach(s=>{
+    const c=document.getElementById('card-'+s.id);if(!c)return;
+    c.classList.toggle('used',Object.values(slotMap).includes(s.id));
+    c.classList.toggle('selected',selCard===s.id);
+  });
+  const h=document.getElementById('hint');
+  if(selCard){const st=STEPS.find(x=>x.id===selCard);h.textContent=`"${st?.card}" — toque no slot`;}
+  else h.textContent='Nenhuma peça selecionada';
+}
+
+function checkP1(){
+  let ok=0;const items=[];
+  STEPS.forEach(s=>{
+    const placed=slotMap[s.id],correct=placed===s.id;
+    if(correct)ok++;
+    const box=document.getElementById('sl-'+s.id);
+    if(box){box.classList.remove('waiting','filled');if(placed)box.classList.add(correct?'correct':'wrong');}
+    items.push({s,placed,correct});
+  });
+  const pct=ok/STEPS.length;
+  document.getElementById('sc-n').textContent=ok;
+  document.getElementById('sc-t').textContent=STEPS.length;
+  document.getElementById('sc-stars').textContent=pct>=.92?'⭐⭐⭐':pct>=.75?'⭐⭐':pct>=.5?'⭐':'';
+  const list=document.getElementById('res-list');list.innerHTML='';
+  items.forEach(({s,placed,correct})=>{
+    const pl=placed?STEPS.find(x=>x.id===placed)?.card:null;
+    const d=document.createElement('div');d.className='res-item '+(correct?'res-ok':'res-err');
+    d.innerHTML=`<span class="res-ico">${correct?'✅':'❌'}</span>
+      <div><div style="font-weight:bold;font-size:11px">${s.num}. ${s.card}</div>
+      ${!correct&&pl?`<div class="res-desc">Você colocou aqui: "${pl}"</div>`:''}
+      ${!correct&&!placed?`<div class="res-desc">Slot não preenchido</div>`:''}
+      <div class="res-desc">${s.desc}</div>
+      <span class="rt ${TYPE_CSS[s.type]}">${TYPE_LABEL[s.type]}</span></div>`;
+    list.appendChild(d);
+  });
+  goPhase(2);
+}
+
+function goP3(){
+  qAns=new Array(QUESTIONS.length).fill(null);qPicked=0;
+  const cont=document.getElementById('q-cont');cont.innerHTML='';
+  QUESTIONS.forEach((q,qi)=>{
+    const box=document.createElement('div');box.className='q-box';
+    box.innerHTML=`<div class="q-num">QUESTÃO ${qi+1} DE ${QUESTIONS.length}</div><div class="q-txt">${q.q}</div>`;
+    q.opts.forEach((opt,oi)=>{
+      const btn=document.createElement('button');btn.className='q-opt';btn.id=`q${qi}o${oi}`;
+      btn.textContent=`${String.fromCharCode(65+oi)}) ${opt}`;btn.onclick=()=>pickAns(qi,oi);
+      box.appendChild(btn);
+    });
+    cont.appendChild(box);
+  });
+  document.getElementById('btn-chkq').style.display='none';
+  document.getElementById('btn-goP4').style.display='none';
+  goPhase(3);
+}
+function pickAns(qi,oi){
+  QUESTIONS[qi].opts.forEach((_,i)=>{const b=document.getElementById(`q${qi}o${i}`);if(b)b.classList.remove('picked');});
+  document.getElementById(`q${qi}o${oi}`).classList.add('picked');
+  if(qAns[qi]===null)qPicked++;qAns[qi]=oi;
+  if(qPicked>=QUESTIONS.length)document.getElementById('btn-chkq').style.display='block';
+}
+function checkQs(){
+  QUESTIONS.forEach((q,qi)=>{
+    q.opts.forEach((_,oi)=>{
+      const btn=document.getElementById(`q${qi}o${oi}`);if(!btn)return;
+      btn.disabled=true;btn.classList.remove('picked');
+      if(oi===q.ans)btn.classList.add('q-right');
+      else if(qAns[qi]===oi)btn.classList.add('q-wrong');
+    });
+    const box=document.getElementById(`q${qi}o0`)?.closest('.q-box');
+    if(box){const exp=document.createElement('div');exp.className='q-exp';exp.innerHTML='💡 '+q.exp;box.appendChild(exp);}
+  });
+  document.getElementById('btn-chkq').style.display='none';
+  document.getElementById('btn-goP4').style.display='block';qPicked=0;
+}
+
+function goP4(){
+  fxSel=new Set();
+  const g=document.getElementById('fx-grid');g.innerHTML='';
+  FUNCOES.forEach(f=>{
+    const btn=document.createElement('div');btn.className='fx-btn';
+    btn.id='fx-'+f.id;btn.textContent=f.label;
+    btn.onclick=()=>toggleFx(f.id,btn);
+    g.appendChild(btn);
+  });
+  document.getElementById('fx-result').style.display='none';
+  document.getElementById('btn-final').style.display='none';
+  goPhase(4);
+}
+function toggleFx(id,btn){
+  if(fxSel.has(id)){fxSel.delete(id);btn.classList.remove('sel-yes');}
+  else{fxSel.add(id);btn.classList.add('sel-yes');}
+}
+function checkFx(){
+  let ok=0;
+  FUNCOES.forEach(f=>{
+    const btn=document.getElementById('fx-'+f.id);btn.onclick=null;
+    const should=f.correct,sel=fxSel.has(f.id);
+    if(should===sel)ok++;
+    if(should)btn.classList.add('fx-right');
+    else if(sel)btn.classList.add('fx-wrong');
+    btn.classList.remove('sel-yes');
+  });
+  const r=document.getElementById('fx-result');
+  r.innerHTML=`<div style="font-weight:bold;color:#E8A020;margin-bottom:8px">Acertos: ${ok}/${FUNCOES.length}</div>
+    <div style="font-size:11px;color:#8aabb8;line-height:1.8;margin-top:8px;border-top:1px solid #1a3050;padding-top:8px">
+    <b style="color:#70e088;">A placenta REALIZA (em verde):</b><br>
+    • Troca gasosa O₂/CO₂ pelo espaço interviloso<br>
+    • Produção de hCG (sinciciotrofoblasto) — diagnóstico de gravidez<br>
+    • Produção de progesterona — assume o corpo lúteo após 8-10 semanas<br>
+    • Transferência de IgG materno ao feto via receptor FcRn<br>
+    • Transporte ativo de aminoácidos, glicose e ácidos graxos<br>
+    • Produção de hPL (somatomamotropina coriônica)<br><br>
+    <b style="color:#ff7070;">A placenta NÃO realiza (em vermelho):</b><br>
+    • Líquido amniótico: produzido principalmente pela urina fetal (após 16 semanas)<br>
+    • Hematopoiese: ocorre no fígado fetal, baço e medula óssea<br>
+    • Surfactante: síntese pelos pneumócitos tipo II do pulmão fetal (a partir de ~24 semanas)<br>
+    • Insulina: produzida pelo pâncreas fetal
+    </div>`;
+  r.style.display='block';document.getElementById('btn-final').style.display='block';
+}
+
+function goPhase(n){
+  document.querySelectorAll('.phase').forEach(p=>p.classList.remove('active'));
+  document.getElementById(n==='final'?'pfinal':'p'+n).classList.add('active');
+  const pN=n==='final'?5:n;
+  [1,2,3,4].forEach(i=>{
+    const d=document.getElementById('d'+i);if(!d)return;
+    d.classList.remove('active','done');
+    if(i<pN)d.classList.add('done');else if(i===pN)d.classList.add('active');
+  });
+  document.getElementById('prog').style.width=(Math.min(pN,4)/4*100)+'%';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function resetP1(){STEPS.forEach(s=>slotMap[s.id]=null);selCard=null;renderSlots();renderBank();updateUI();goPhase(1);}
+function goFinal(){goPhase('final');}
+function resetAll(){resetP1();}
+init();
+</script>
+</body>
+</html>
